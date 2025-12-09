@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+
 import 'add_edit_food_item_page.dart';
 import 'package:barakah_bites_app/main.dart'; // For primaryColor
+import 'package:barakah_bites_app/constants.dart'; // ✅ for baseUrl
 import 'home_page.dart'; // For FoodItem model
 
 class FoodItemsAdminPage extends StatefulWidget {
@@ -44,14 +46,16 @@ class _FoodItemsAdminPageState extends State<FoodItemsAdminPage> {
   }
 
   Future<void> _fetchFoodItems() async {
-    const String url = 'http://10.0.2.2:8081/api/food-items';
+    // ✅ Use AppConstants.baseUrl
+    final Uri url = Uri.parse("${AppConstants.baseUrl}/api/food-items");
     try {
-      final response = await http.get(Uri.parse(url));
+      final response = await http.get(url);
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
         if (mounted) {
           setState(() {
-            _foodItems = data.map((item) => FoodItem.fromJson(item)).toList();
+            _foodItems =
+                data.map((item) => FoodItem.fromJson(item)).toList();
             _filterItems(); // Apply initial filter
             _isLoading = false;
           });
@@ -69,46 +73,57 @@ class _FoodItemsAdminPageState extends State<FoodItemsAdminPage> {
     }
   }
 
-  // ✅ FIXED: This logic now correctly uses two separate lists.
+  // ✅ Uses master list + filtered list
   void _filterItems() {
     List<FoodItem> tempFilteredList;
 
     if (_selectedFilterIndex == 1) {
-      tempFilteredList = _foodItems.where((item) => item.isVeg).toList();
+      tempFilteredList =
+          _foodItems.where((item) => item.isVeg).toList();
     } else if (_selectedFilterIndex == 2) {
-      tempFilteredList = _foodItems.where((item) => !item.isVeg).toList();
+      tempFilteredList =
+          _foodItems.where((item) => !item.isVeg).toList();
     } else {
       tempFilteredList = List.from(_foodItems);
     }
 
     if (_searchQuery.isNotEmpty) {
       tempFilteredList = tempFilteredList
-          .where((item) =>
-              item.name.toLowerCase().contains(_searchQuery.toLowerCase()))
+          .where((item) => item.name
+          .toLowerCase()
+          .contains(_searchQuery.toLowerCase()))
           .toList();
     }
 
     setState(() {
-      // Only ever modify the _filteredFoodItems list
       _filteredFoodItems = tempFilteredList;
     });
   }
 
   Future<void> _deleteItem(int id) async {
-    final String url = 'http://10.0.2.2:8081/api/admin/food-items/$id';
+    // ✅ Use AppConstants.baseUrl
+    final Uri url =
+    Uri.parse("${AppConstants.baseUrl}/api/admin/food-items/$id");
     try {
-      final response = await http.delete(Uri.parse(url));
+      final response = await http.delete(url);
       if (response.statusCode == 200) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Item deleted successfully!'), backgroundColor: Colors.green),
+          const SnackBar(
+            content: Text('Item deleted successfully!'),
+            backgroundColor: Colors.green,
+          ),
         );
         _fetchFoodItems();
       } else {
-        throw Exception('Failed to delete item: ${response.statusCode}');
+        throw Exception(
+            'Failed to delete item: ${response.statusCode}');
       }
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text('Error: $e'),
+          backgroundColor: Colors.red,
+        ),
       );
     }
   }
@@ -139,9 +154,13 @@ class _FoodItemsAdminPageState extends State<FoodItemsAdminPage> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(builder: (context) => const AddEditFoodItemPage()),
-          ).then((value) {
+          Navigator.of(context)
+              .push(
+            MaterialPageRoute(
+              builder: (context) => const AddEditFoodItemPage(),
+            ),
+          )
+              .then((value) {
             if (value == true) {
               _fetchFoodItems();
             }
@@ -188,7 +207,8 @@ class _FoodItemsAdminPageState extends State<FoodItemsAdminPage> {
     return FilterChip(
       avatar: _buildVegIcon(isForVeg),
       label: Text(isForVeg ? 'Veg' : 'Non-Veg'),
-      selected: (_selectedFilterIndex == 1 && isForVeg) || (_selectedFilterIndex == 2 && !isForVeg),
+      selected: (_selectedFilterIndex == 1 && isForVeg) ||
+          (_selectedFilterIndex == 2 && !isForVeg),
       onSelected: (bool selected) {
         setState(() {
           if (!selected) {
@@ -204,17 +224,26 @@ class _FoodItemsAdminPageState extends State<FoodItemsAdminPage> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return Center(child: CircularProgressIndicator(color: primaryColor));
+      return Center(
+        child: CircularProgressIndicator(color: primaryColor),
+      );
     }
     if (_errorMessage != null) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
-          child: Text('Error: $_errorMessage', textAlign: TextAlign.center, style: const TextStyle(color: Colors.red, fontSize: 16)),
+          child: Text(
+            'Error: $_errorMessage',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Colors.red,
+              fontSize: 16,
+            ),
+          ),
         ),
       );
     }
-    // ✅ FIXED: The GridView now uses the correct filtered list.
+
     if (_filteredFoodItems.isEmpty) {
       return const Center(
         child: Text(
@@ -224,9 +253,11 @@ class _FoodItemsAdminPageState extends State<FoodItemsAdminPage> {
         ),
       );
     }
+
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      gridDelegate:
+      const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         crossAxisSpacing: 12.0,
         mainAxisSpacing: 12.0,
@@ -243,7 +274,8 @@ class _FoodItemsAdminPageState extends State<FoodItemsAdminPage> {
   Widget _buildFoodItemCard(FoodItem item) {
     return Card(
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.0)),
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(15.0)),
       elevation: 5,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -252,46 +284,82 @@ class _FoodItemsAdminPageState extends State<FoodItemsAdminPage> {
             child: Image.network(
               item.imageUrl,
               fit: BoxFit.cover,
-              loadingBuilder: (context, child, progress) {
-                return progress == null ? child : const Center(child: CircularProgressIndicator());
+              loadingBuilder:
+                  (context, child, progress) {
+                return progress == null
+                    ? child
+                    : const Center(
+                  child:
+                  CircularProgressIndicator(),
+                );
               },
               errorBuilder: (context, error, stackTrace) {
-                return const Icon(Icons.broken_image, size: 40, color: Colors.grey);
+                return const Icon(
+                  Icons.broken_image,
+                  size: 40,
+                  color: Colors.grey,
+                );
               },
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(8.0),
+            padding:
+            const EdgeInsets.all(8.0),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment:
+              CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
                     _buildVegIcon(item.isVeg),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      child: Text(
+                        item.name,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                        maxLines: 1,
+                        overflow:
+                        TextOverflow.ellipsis,
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text('₹${item.price.toStringAsFixed(2)}', style: TextStyle(fontSize: 14, color: Colors.grey[700])),
+                Text(
+                  '₹${item.price.toStringAsFixed(2)}',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.grey[700],
+                  ),
+                ),
               ],
             ),
           ),
           Container(
             color: Colors.grey[200],
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              mainAxisAlignment:
+              MainAxisAlignment.spaceEvenly,
               children: [
                 IconButton(
-                  icon: const Icon(Icons.edit, color: Colors.blue, size: 20),
+                  icon: const Icon(
+                    Icons.edit,
+                    color: Colors.blue,
+                    size: 20,
+                  ),
                   onPressed: () {
-                    Navigator.of(context).push(
+                    Navigator.of(context)
+                        .push(
                       MaterialPageRoute(
-                        builder: (context) => AddEditFoodItemPage(foodItem: item),
+                        builder: (context) =>
+                            AddEditFoodItemPage(
+                                foodItem: item),
                       ),
-                    ).then((value) {
+                    )
+                        .then((value) {
                       if (value == true) {
                         _fetchFoodItems();
                       }
@@ -299,23 +367,40 @@ class _FoodItemsAdminPageState extends State<FoodItemsAdminPage> {
                   },
                 ),
                 IconButton(
-                  icon: const Icon(Icons.delete, color: Colors.red, size: 20),
+                  icon: const Icon(
+                    Icons.delete,
+                    color: Colors.red,
+                    size: 20,
+                  ),
                   onPressed: () {
                     showDialog(
                       context: context,
-                      builder: (BuildContext context) {
+                      builder:
+                          (BuildContext context) {
                         return AlertDialog(
-                          title: const Text('Confirm Delete'),
-                          content: Text('Are you sure you want to delete ${item.name}?'),
+                          title: const Text(
+                              'Confirm Delete'),
+                          content: Text(
+                            'Are you sure you want to delete ${item.name}?',
+                          ),
                           actions: <Widget>[
                             TextButton(
-                              child: const Text('Cancel'),
-                              onPressed: () => Navigator.of(context).pop(),
+                              child:
+                              const Text('Cancel'),
+                              onPressed: () =>
+                                  Navigator.of(context)
+                                      .pop(),
                             ),
                             TextButton(
-                              child: const Text('Delete', style: TextStyle(color: Colors.red)),
+                              child: const Text(
+                                'Delete',
+                                style: TextStyle(
+                                  color: Colors.red,
+                                ),
+                              ),
                               onPressed: () {
-                                Navigator.of(context).pop();
+                                Navigator.of(context)
+                                    .pop();
                                 _deleteItem(item.id);
                               },
                             ),
@@ -337,7 +422,10 @@ class _FoodItemsAdminPageState extends State<FoodItemsAdminPage> {
     return Container(
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
-        border: Border.all(color: isVeg ? Colors.green : Colors.red, width: 1.5),
+        border: Border.all(
+          color: isVeg ? Colors.green : Colors.red,
+          width: 1.5,
+        ),
       ),
       child: Icon(
         Icons.circle,

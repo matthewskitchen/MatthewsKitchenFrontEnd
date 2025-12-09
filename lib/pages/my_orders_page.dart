@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 
+import 'package:barakah_bites_app/constants.dart'; // ✅ for AppConstants.baseUrl
+
 class Order {
   final String orderId;
   final String userEmail;
@@ -94,7 +96,9 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
   }
 
   Future<void> _fetchOrders() async {
-    final String url = 'http://10.0.2.2:8081/api/orders/user/${widget.userEmail}';
+    // ✅ Use baseUrl from constants
+    final String url =
+        '${AppConstants.baseUrl}/api/orders/user/${Uri.encodeComponent(widget.userEmail)}';
 
     try {
       final response = await http.get(Uri.parse(url));
@@ -196,7 +200,8 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
               ? Center(
             child: Text(
               'No orders match this filter.',
-              style: TextStyle(fontSize: 18, color: Colors.grey[600]),
+              style:
+              TextStyle(fontSize: 18, color: Colors.grey[600]),
             ),
           )
               : ListView.builder(
@@ -217,12 +222,13 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                   title: Text(
                     'Order #${order.orderId}',
                     style: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 16),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16),
                   ),
                   subtitle: Text(
                     '${DateFormat.yMMMd().format(order.orderedAt.toLocal())} • ₹${order.finalAmount.toStringAsFixed(2)}',
-                    style:
-                    TextStyle(fontSize: 14, color: Colors.grey[600]),
+                    style: TextStyle(
+                        fontSize: 14, color: Colors.grey[600]),
                   ),
                   trailing: _getStatusChip(order.status),
                   children: [
@@ -238,7 +244,13 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
   }
 
   Widget _buildFilterChips() {
-    final List<String> statuses = ['ALL', 'PENDING', 'DELIVERED', 'PREPARING'];
+    final List<String> statuses = [
+      'ALL',
+      'PENDING',
+      'DELIVERED',
+      'PREPARING',
+    ];
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: SingleChildScrollView(
@@ -249,7 +261,8 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
             ...statuses.map((status) {
               final isSelected = _selectedStatus == status;
               return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                padding:
+                const EdgeInsets.symmetric(horizontal: 4.0),
                 child: ChoiceChip(
                   label: Text(status),
                   selected: isSelected,
@@ -259,11 +272,15 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                     }
                   },
                   backgroundColor: Colors.grey[200],
-                  selectedColor:
-                  Theme.of(context).primaryColor.withOpacity(0.8),
+                  selectedColor: Theme.of(context)
+                      .primaryColor
+                      .withOpacity(0.8),
                   labelStyle: TextStyle(
-                    color: isSelected ? Colors.white : Colors.black87,
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                    color:
+                    isSelected ? Colors.white : Colors.black87,
+                    fontWeight: isSelected
+                        ? FontWeight.bold
+                        : FontWeight.normal,
                   ),
                   shape: const StadiumBorder(),
                 ),
@@ -302,10 +319,14 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
       label: Text(
         chipText,
         style: const TextStyle(
-            color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+          fontSize: 12,
+        ),
       ),
       backgroundColor: chipColor,
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
+      padding:
+      const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
   }
@@ -319,43 +340,61 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
         children: [
           _buildSectionTitle('Delivery Address'),
           const SizedBox(height: 8),
-          Text(order.address,
-              style: TextStyle(color: Colors.grey[800], fontSize: 14)),
+          Text(
+            order.address,
+            style:
+            TextStyle(color: Colors.grey[800], fontSize: 14),
+          ),
           const SizedBox(height: 20),
           _buildSectionTitle('Items'),
           const SizedBox(height: 8),
-          ...order.items.map((item) => Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6.0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    '${item.quantity} x ${item.foodName}',
-                    style: TextStyle(color: Colors.grey[800]),
+          ...order.items.map(
+                (item) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6.0),
+              child: Row(
+                mainAxisAlignment:
+                MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${item.quantity} x ${item.foodName}',
+                      style:
+                      TextStyle(color: Colors.grey[800]),
+                    ),
                   ),
-                ),
-                Text(
-                    '₹${(item.quantity * item.priceAtOrder).toStringAsFixed(2)}'),
-              ],
+                  Text(
+                    '₹${(item.quantity * item.priceAtOrder).toStringAsFixed(2)}',
+                  ),
+                ],
+              ),
             ),
-          )),
+          ),
           const SizedBox(height: 20),
           _buildSectionTitle('Payment Summary'),
           const SizedBox(height: 8),
           _buildPriceDetailRow(
-              'Subtotal', '₹${order.totalAmount.toStringAsFixed(2)}'),
-          _buildPriceDetailRow('GST', '₹${order.gst.toStringAsFixed(2)}'),
+            'Subtotal',
+            '₹${order.totalAmount.toStringAsFixed(2)}',
+          ),
           _buildPriceDetailRow(
-              'Delivery Fee', '₹${order.deliveryFee.toStringAsFixed(2)}'),
+            'GST',
+            '₹${order.gst.toStringAsFixed(2)}',
+          ),
           _buildPriceDetailRow(
-              'Discount', '- ₹${order.discount.toStringAsFixed(2)}',
-              isDiscount: true),
+            'Delivery Fee',
+            '₹${order.deliveryFee.toStringAsFixed(2)}',
+          ),
+          _buildPriceDetailRow(
+            'Discount',
+            '- ₹${order.discount.toStringAsFixed(2)}',
+            isDiscount: true,
+          ),
           const Divider(height: 24, thickness: 1),
           _buildPriceDetailRow(
-              'Total Paid (${order.paymentMode})',
-              '₹${order.finalAmount.toStringAsFixed(2)}',
-              isTotal: true),
+            'Total Paid (${order.paymentMode})',
+            '₹${order.finalAmount.toStringAsFixed(2)}',
+            isTotal: true,
+          ),
         ],
       ),
     );
@@ -365,12 +404,19 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
     return Text(
       title,
       style: const TextStyle(
-          fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black87),
+        fontWeight: FontWeight.bold,
+        fontSize: 16,
+        color: Colors.black87,
+      ),
     );
   }
 
-  Widget _buildPriceDetailRow(String title, String value,
-      {bool isTotal = false, bool isDiscount = false}) {
+  Widget _buildPriceDetailRow(
+      String title,
+      String value, {
+        bool isTotal = false,
+        bool isDiscount = false,
+      }) {
     final titleStyle = TextStyle(
       fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
       color: Colors.grey[700],
@@ -383,9 +429,11 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
     );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      padding:
+      const EdgeInsets.symmetric(vertical: 4.0),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        mainAxisAlignment:
+        MainAxisAlignment.spaceBetween,
         children: [
           Text(title, style: titleStyle),
           Text(value, style: valueStyle),

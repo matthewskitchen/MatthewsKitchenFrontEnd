@@ -6,8 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:barakah_bites_app/main.dart';
 import 'auth_page.dart';
 import 'order_data.dart';
-
-const String apiBase = 'http://10.0.2.2:8081';
+import 'package:barakah_bites_app/constants.dart'; // 👈 contains AppConstants.baseUrl
 
 class OTPVerificationPage extends StatefulWidget {
   final String email;
@@ -19,7 +18,7 @@ class OTPVerificationPage extends StatefulWidget {
 }
 
 class _OTPVerificationPageState extends State<OTPVerificationPage> {
-  List<TextEditingController> otpControllers =
+  final List<TextEditingController> otpControllers =
   List.generate(6, (_) => TextEditingController());
 
   int secondsLeft = 60;
@@ -30,6 +29,7 @@ class _OTPVerificationPageState extends State<OTPVerificationPage> {
   @override
   void initState() {
     super.initState();
+    debugPrint("✅ OTP page opened for email: ${widget.email}");
     startTimer();
   }
 
@@ -39,12 +39,12 @@ class _OTPVerificationPageState extends State<OTPVerificationPage> {
 
     timer = Timer.periodic(const Duration(seconds: 1), (t) {
       if (secondsLeft == 0) {
-        if(mounted) {
+        if (mounted) {
           setState(() => canResend = true);
         }
         timer?.cancel();
       } else {
-        if(mounted) {
+        if (mounted) {
           setState(() => secondsLeft--);
         }
       }
@@ -72,11 +72,13 @@ class _OTPVerificationPageState extends State<OTPVerificationPage> {
       return;
     }
 
-    if(mounted) {
+    if (mounted) {
       setState(() => loading = true);
     }
 
-    final url = Uri.parse("$apiBase/users/verify-otp");
+    // 👇 using your Ngrok base URL from AppConstants
+    final url = Uri.parse("${AppConstants.baseUrl}/users/verify-otp");
+    debugPrint("🔗 VERIFY OTP URL: $url");
 
     try {
       final response = await http.post(
@@ -85,10 +87,21 @@ class _OTPVerificationPageState extends State<OTPVerificationPage> {
         body: jsonEncode({"email": widget.email, "otp": otp}),
       );
 
-      final data = jsonDecode(response.body);
-      showMsg(data['message']);
+      debugPrint("📡 VERIFY OTP STATUS: ${response.statusCode}");
+      debugPrint("📦 VERIFY OTP BODY: ${response.body}");
 
-      if (data['status'] == 200) {
+      Map<String, dynamic> data = {};
+      try {
+        data = jsonDecode(response.body);
+      } catch (_) {
+        showMsg("Server error: ${response.statusCode}");
+        return;
+      }
+
+      final message = data['message'] ?? "Something went wrong";
+      showMsg(message);
+
+      if (response.statusCode == 200 || data['status'] == 200) {
         if (!mounted) return;
         Navigator.pushReplacement(
           context,
@@ -96,9 +109,10 @@ class _OTPVerificationPageState extends State<OTPVerificationPage> {
         );
       }
     } catch (e) {
+      debugPrint("❌ VERIFY OTP ERROR: $e");
       showMsg("Error: $e");
     } finally {
-      if(mounted) {
+      if (mounted) {
         setState(() => loading = false);
       }
     }
@@ -107,7 +121,8 @@ class _OTPVerificationPageState extends State<OTPVerificationPage> {
   Future<void> resendOtp() async {
     if (!canResend) return;
 
-    final url = Uri.parse("$apiBase/users/resend-otp");
+    final url = Uri.parse("${AppConstants.baseUrl}/users/resend-otp");
+    debugPrint("🔗 RESEND OTP URL: $url");
 
     try {
       final response = await http.post(
@@ -116,12 +131,25 @@ class _OTPVerificationPageState extends State<OTPVerificationPage> {
         body: jsonEncode({"email": widget.email}),
       );
 
-      final data = jsonDecode(response.body);
-      showMsg(data['message']);
-      if(mounted) {
+      debugPrint("📡 RESEND OTP STATUS: ${response.statusCode}");
+      debugPrint("📦 RESEND OTP BODY: ${response.body}");
+
+      Map<String, dynamic> data = {};
+      try {
+        data = jsonDecode(response.body);
+      } catch (_) {
+        showMsg("Server error: ${response.statusCode}");
+        return;
+      }
+
+      final message = data['message'] ?? "Something went wrong";
+      showMsg(message);
+
+      if (mounted) {
         startTimer();
       }
     } catch (e) {
+      debugPrint("❌ RESEND OTP ERROR: $e");
       showMsg("Error: $e");
     }
   }
@@ -193,8 +221,8 @@ class _OTPVerificationPageState extends State<OTPVerificationPage> {
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide:
-                          const BorderSide(color: primaryColor, width: 2),
+                          borderSide: const BorderSide(
+                              color: primaryColor, width: 2),
                         ),
                       ),
                       onChanged: (value) {
@@ -240,7 +268,8 @@ class _OTPVerificationPageState extends State<OTPVerificationPage> {
                 child: const Text(
                   "Resend OTP",
                   style: TextStyle(
-                      color: primaryColor, fontWeight: FontWeight.bold),
+                      color: primaryColor,
+                      fontWeight: FontWeight.bold),
                 ),
               )
                   : Text(

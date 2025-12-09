@@ -2,7 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+
 import 'package:barakah_bites_app/main.dart'; // To access the main app state and primaryColor
+import 'package:barakah_bites_app/constants.dart'; // ✅ for AppConstants.baseUrl
+
 import 'auth_page.dart';
 import 'checkout_page.dart';
 import 'my_orders_page.dart';
@@ -51,8 +54,8 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   bool _isLoading = true;
-  List<FoodItem> _foodItems = []; 
-  Map<int, FoodItem> _foodItemsMap = {}; 
+  List<FoodItem> _foodItems = [];
+  Map<int, FoodItem> _foodItemsMap = {};
   List<FoodItem> _filteredFoodItems = [];
   String? _errorMessage;
 
@@ -88,7 +91,10 @@ class _HomePageState extends State<HomePage> {
         _cart[item.id] = (_cart[item.id] ?? 0) + 1;
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Only ${item.inventory} items available in stock!')),
+          SnackBar(
+            content:
+            Text('Only ${item.inventory} items available in stock!'),
+          ),
         );
       }
     });
@@ -109,7 +115,7 @@ class _HomePageState extends State<HomePage> {
   double _calculateTotal() {
     double total = 0.0;
     _cart.forEach((itemId, quantity) {
-      final item = _foodItemsMap[itemId]; 
+      final item = _foodItemsMap[itemId];
       if (item != null) {
         total += item.price * quantity;
       }
@@ -118,21 +124,26 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _fetchFoodItems() async {
-    const String url = 'http://10.0.2.2:8081/api/food-items';
+    // ✅ Use AppConstants.baseUrl instead of 10.0.2.2
+    final uri = Uri.parse("${AppConstants.baseUrl}/api/food-items");
     try {
-      final response = await http.get(Uri.parse(url));
+      final response = await http.get(uri);
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
         if (mounted) {
           setState(() {
-            _foodItems = data.map((item) => FoodItem.fromJson(item)).toList();
-            _foodItemsMap = {for (var item in _foodItems) item.id: item};
+            _foodItems =
+                data.map((item) => FoodItem.fromJson(item)).toList();
+            _foodItemsMap = {
+              for (var item in _foodItems) item.id: item,
+            };
             _filterItems();
             _isLoading = false;
           });
         }
       } else {
-        throw Exception('Failed to load items: ${response.statusCode}');
+        throw Exception(
+            'Failed to load items: ${response.statusCode}');
       }
     } catch (e) {
       if (mounted) {
@@ -148,17 +159,20 @@ class _HomePageState extends State<HomePage> {
     List<FoodItem> tempFilteredList;
 
     if (_selectedFilterIndex == 1) {
-      tempFilteredList = _foodItems.where((item) => item.isVeg).toList();
+      tempFilteredList =
+          _foodItems.where((item) => item.isVeg).toList();
     } else if (_selectedFilterIndex == 2) {
-      tempFilteredList = _foodItems.where((item) => !item.isVeg).toList();
+      tempFilteredList =
+          _foodItems.where((item) => !item.isVeg).toList();
     } else {
       tempFilteredList = List.from(_foodItems);
     }
 
     if (_searchQuery.isNotEmpty) {
       tempFilteredList = tempFilteredList
-          .where((item) =>
-              item.name.toLowerCase().contains(_searchQuery.toLowerCase()))
+          .where((item) => item.name
+          .toLowerCase()
+          .contains(_searchQuery.toLowerCase()))
           .toList();
     }
 
@@ -192,30 +206,58 @@ class _HomePageState extends State<HomePage> {
   Widget _buildAppDrawer() {
     final myAppState = MyApp.of(context);
     return Drawer(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor:
+      Theme.of(context).scaffoldBackgroundColor,
       child: ListView(
         padding: EdgeInsets.zero,
         children: <Widget>[
-           UserAccountsDrawerHeader(
-            accountName: Text(widget.userEmail.split('@').first.split(RegExp(r'[._]')).map((s) => s.isNotEmpty ? '${s[0].toUpperCase()}${s.substring(1)}' : '').join(' ')),
+          UserAccountsDrawerHeader(
+            accountName: Text(
+              widget.userEmail
+                  .split('@')
+                  .first
+                  .split(RegExp(r'[._]'))
+                  .map((s) =>
+              s.isNotEmpty ? '${s[0].toUpperCase()}${s.substring(1)}' : '')
+                  .join(' '),
+            ),
             accountEmail: Text(widget.userEmail),
             currentAccountPicture: const CircleAvatar(
               backgroundColor: Colors.white,
-              child: Icon(Icons.person, size: 40, color: primaryColor),
+              child: Icon(
+                Icons.person,
+                size: 40,
+                color: primaryColor,
+              ),
             ),
-            decoration: const BoxDecoration(color: primaryColor),
+            decoration:
+            const BoxDecoration(color: primaryColor),
           ),
-          ListTile(leading: const Icon(Icons.receipt_long), title: const Text('My Orders'), onTap: () {
-            Navigator.pop(context);
-            Navigator.of(context).push(MaterialPageRoute(builder: (context) => MyOrdersPage(userEmail: widget.userEmail)));
-          }),
+          ListTile(
+            leading: const Icon(Icons.receipt_long),
+            title: const Text('My Orders'),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) =>
+                      MyOrdersPage(userEmail: widget.userEmail),
+                ),
+              );
+            },
+          ),
           const Divider(),
           SwitchListTile(
             title: const Text('Dark Mode'),
             value: myAppState?.isDarkMode ?? false,
-            onChanged: (value) => myAppState?.toggleTheme(value),
-            secondary: Icon(myAppState?.isDarkMode ?? false ? Icons.dark_mode_outlined : Icons.light_mode_outlined),
-            activeColor: primaryColor,
+            onChanged: (value) =>
+                myAppState?.toggleTheme(value),
+            secondary: Icon(
+              myAppState?.isDarkMode ?? false
+                  ? Icons.dark_mode_outlined
+                  : Icons.light_mode_outlined,
+            ),
+            activeThumbColor: primaryColor,
           ),
           const Divider(),
           ListTile(
@@ -226,23 +268,32 @@ class _HomePageState extends State<HomePage> {
                 context: context,
                 builder: (BuildContext context) {
                   return AlertDialog(
-                    title: const Text('Confirm Logout'),
-                    content: const Text('Are you sure you want to log out?'),
+                    title:
+                    const Text('Confirm Logout'),
+                    content: const Text(
+                      'Are you sure you want to log out?',
+                    ),
                     actions: <Widget>[
                       TextButton(
                         child: const Text('No'),
                         onPressed: () {
-                          Navigator.of(context).pop();
+                          Navigator.of(context)
+                              .pop();
                         },
                       ),
                       TextButton(
                         child: const Text('Yes'),
                         onPressed: () {
-                          Navigator.of(context).pop();
-                          Navigator.pushAndRemoveUntil(
+                          Navigator.of(context)
+                              .pop();
+                          Navigator
+                              .pushAndRemoveUntil(
                             context,
-                            MaterialPageRoute(builder: (context) => const AuthPage()),
-                            (route) => false,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                              const AuthPage(),
+                            ),
+                                (route) => false,
                           );
                         },
                       ),
@@ -268,20 +319,23 @@ class _HomePageState extends State<HomePage> {
               hintText: 'Search for dishes...',
               prefixIcon: const Icon(Icons.search),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12.0),
+                borderRadius:
+                BorderRadius.circular(12.0),
                 borderSide: BorderSide.none,
               ),
               filled: true,
-              fillColor: Theme.of(context).cardColor,
+              fillColor:
+              Theme.of(context).cardColor,
             ),
           ),
           const SizedBox(height: 12),
           Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisAlignment:
+            MainAxisAlignment.center,
             children: [
-              _buildFilterToggle(true), 
+              _buildFilterToggle(true),
               const SizedBox(width: 16),
-              _buildFilterToggle(false), 
+              _buildFilterToggle(false),
             ],
           )
         ],
@@ -293,13 +347,17 @@ class _HomePageState extends State<HomePage> {
     return FilterChip(
       avatar: _buildVegIcon(isForVeg),
       label: Text(isForVeg ? 'Veg' : 'Non-Veg'),
-      selected: (_selectedFilterIndex == 1 && isForVeg) || (_selectedFilterIndex == 2 && !isForVeg),
+      selected: (_selectedFilterIndex == 1 &&
+          isForVeg) ||
+          (_selectedFilterIndex == 2 &&
+              !isForVeg),
       onSelected: (bool selected) {
         setState(() {
           if (!selected) {
-            _selectedFilterIndex = 0; 
+            _selectedFilterIndex = 0;
           } else {
-            _selectedFilterIndex = isForVeg ? 1 : 2;
+            _selectedFilterIndex =
+            isForVeg ? 1 : 2;
           }
           _filterItems();
         });
@@ -309,88 +367,260 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return Center(child: CircularProgressIndicator(color: primaryColor));
+      return Center(
+        child:
+        CircularProgressIndicator(color: primaryColor),
+      );
     }
     if (_errorMessage != null) {
-      return Center(child: Padding(padding: const EdgeInsets.all(16.0), child: Text('Error: $_errorMessage', textAlign: TextAlign.center, style: const TextStyle(color: Colors.red, fontSize: 16))));
+      return Center(
+        child: Padding(
+          padding:
+          const EdgeInsets.all(16.0),
+          child: Text(
+            'Error: $_errorMessage',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Colors.red,
+              fontSize: 16,
+            ),
+          ),
+        ),
+      );
     }
     if (_filteredFoodItems.isEmpty) {
-      return const Center(child: Text('No items match your filter.', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, color: Colors.grey)));
+      return const Center(
+        child: Text(
+          'No items match your filter.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 18,
+            color: Colors.grey,
+          ),
+        ),
+      );
     }
     return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 12.0, mainAxisSpacing: 12.0, childAspectRatio: 0.75),
+      padding: const EdgeInsets.fromLTRB(
+          12, 0, 12, 12),
+      gridDelegate:
+      const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 12.0,
+        mainAxisSpacing: 12.0,
+        childAspectRatio: 0.75,
+      ),
       itemCount: _filteredFoodItems.length,
-      itemBuilder: (context, index) => _buildFoodItemCard(_filteredFoodItems[index]),
+      itemBuilder: (context, index) =>
+          _buildFoodItemCard(
+              _filteredFoodItems[index]),
     );
   }
 
   Widget _buildFoodItemCard(FoodItem item) {
-    final int quantity = _cart[item.id] ?? 0;
+    final int quantity =
+        _cart[item.id] ?? 0;
     final int inventory = item.inventory;
-    final int remaining = inventory - quantity;
-    final bool isOutOfStock = inventory <= 0;
+    final int remaining =
+        inventory - quantity;
+    final bool isOutOfStock =
+        inventory <= 0;
 
     return Card(
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.0)),
+      shape: RoundedRectangleBorder(
+        borderRadius:
+        BorderRadius.circular(15.0),
+      ),
       elevation: 5,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment:
+        CrossAxisAlignment.stretch,
         children: [
           Expanded(
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Image.network(item.imageUrl, fit: BoxFit.cover, loadingBuilder: (ctx, child, progress) => progress == null ? child : const Center(child: CircularProgressIndicator()), errorBuilder: (ctx, err, st) => const Icon(Icons.broken_image, size: 40, color: Colors.grey)),
+                Image.network(
+                  item.imageUrl,
+                  fit: BoxFit.cover,
+                  loadingBuilder:
+                      (ctx, child,
+                      progress) {
+                    return progress == null
+                        ? child
+                        : const Center(
+                      child:
+                      CircularProgressIndicator(),
+                    );
+                  },
+                  errorBuilder:
+                      (ctx, err, st) {
+                    return const Icon(
+                      Icons.broken_image,
+                      size: 40,
+                      color: Colors.grey,
+                    );
+                  },
+                ),
                 if (isOutOfStock)
                   Container(
-                    color: Colors.black54,
-                    child: const Center(child: Text("SOLD OUT", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18))),
+                    color:
+                    Colors.black54,
+                    child: const Center(
+                      child: Text(
+                        "SOLD OUT",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight:
+                          FontWeight.bold,
+                          fontSize: 18,
+                        ),
+                      ),
+                    ),
                   ),
               ],
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(10.0),
+            padding:
+            const EdgeInsets.all(10.0),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment:
+              CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
                     _buildVegIcon(item.isVeg),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    Expanded(
+                      child: Text(
+                        item.name,
+                        style: const TextStyle(
+                          fontWeight:
+                          FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow
+                            .ellipsis,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text("$remaining left", style: TextStyle(color: remaining < 5 ? Colors.red : Colors.grey, fontSize: 12)),
-                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Text(
+                  "$remaining left",
+                  style: TextStyle(
+                    color: remaining < 5
+                        ? Colors.red
+                        : Colors.grey,
+                    fontSize: 12,
+                  ),
+                ),
+                Row(
+                  mainAxisAlignment:
+                  MainAxisAlignment
+                      .spaceBetween,
                   children: [
-                    Text('₹${item.price.toStringAsFixed(2)}', style: TextStyle(fontSize: 15, color: Colors.green[800], fontWeight: FontWeight.w600)),
+                    Text(
+                      '₹${item.price.toStringAsFixed(2)}',
+                      style: TextStyle(
+                        fontSize: 15,
+                        color:
+                        Colors.green[800],
+                        fontWeight:
+                        FontWeight.w600,
+                      ),
+                    ),
                     if (!isOutOfStock) ...[
                       if (quantity == 0)
                         GestureDetector(
-                          onTap: () => _addToCart(item),
+                          onTap: () =>
+                              _addToCart(item),
                           child: Container(
-                            padding: const EdgeInsets.all(2),
-                            decoration: BoxDecoration(color: primaryColor, borderRadius: BorderRadius.circular(5)),
-                            child: const Icon(Icons.add, color: Colors.white, size: 20),
+                            padding:
+                            const EdgeInsets
+                                .all(2),
+                            decoration:
+                            BoxDecoration(
+                              color:
+                              primaryColor,
+                              borderRadius:
+                              BorderRadius
+                                  .circular(
+                                  5),
+                            ),
+                            child: const Icon(
+                              Icons.add,
+                              color:
+                              Colors.white,
+                              size: 20,
+                            ),
                           ),
                         )
                       else
                         Container(
-                          decoration: BoxDecoration(color: primaryColor, borderRadius: BorderRadius.circular(5)),
+                          decoration:
+                          BoxDecoration(
+                            color:
+                            primaryColor,
+                            borderRadius:
+                            BorderRadius
+                                .circular(
+                                5),
+                          ),
                           child: Row(
                             children: [
-                              GestureDetector(onTap: () => _removeFromCart(item), child: const Icon(Icons.remove, color: Colors.white, size: 20)),
-                              Padding(padding: const EdgeInsets.symmetric(horizontal: 8.0), child: Text(quantity.toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
-                              GestureDetector(onTap: () => _addToCart(item), child: const Icon(Icons.add, color: Colors.white, size: 20)),
+                              GestureDetector(
+                                onTap: () =>
+                                    _removeFromCart(
+                                        item),
+                                child:
+                                const Icon(
+                                  Icons
+                                      .remove,
+                                  color: Colors
+                                      .white,
+                                  size: 20,
+                                ),
+                              ),
+                              Padding(
+                                padding:
+                                const EdgeInsets
+                                    .symmetric(
+                                  horizontal:
+                                  8.0,
+                                ),
+                                child: Text(
+                                  quantity
+                                      .toString(),
+                                  style:
+                                  const TextStyle(
+                                    color: Colors
+                                        .white,
+                                    fontWeight:
+                                    FontWeight
+                                        .bold,
+                                  ),
+                                ),
+                              ),
+                              GestureDetector(
+                                onTap: () =>
+                                    _addToCart(
+                                        item),
+                                child:
+                                const Icon(
+                                  Icons.add,
+                                  color: Colors
+                                      .white,
+                                  size: 20,
+                                ),
+                              ),
                             ],
                           ),
                         ),
-                    ]
+                    ],
                   ],
                 ),
               ],
@@ -403,9 +633,13 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildVegIcon(bool isVeg) {
     return Container(
-      padding: const EdgeInsets.all(2),
+      padding:
+      const EdgeInsets.all(2),
       decoration: BoxDecoration(
-        border: Border.all(color: isVeg ? Colors.green : Colors.red, width: 1.5),
+        border: Border.all(
+          color: isVeg ? Colors.green : Colors.red,
+          width: 1.5,
+        ),
       ),
       child: Icon(
         Icons.circle,
@@ -421,43 +655,108 @@ class _HomePageState extends State<HomePage> {
     }
 
     return Container(
-      padding: const EdgeInsets.all(12.0),
+      padding:
+      const EdgeInsets.all(12.0),
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
-        boxShadow: [BoxShadow(color: Theme.of(context).shadowColor.withOpacity(0.1), spreadRadius: 1, blurRadius: 10)],
-        borderRadius: const BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20)),
+        boxShadow: [
+          BoxShadow(
+            color: Theme.of(context)
+                .shadowColor
+                .withOpacity(0.1),
+            spreadRadius: 1,
+            blurRadius: 10,
+          ),
+        ],
+        borderRadius:
+        const BorderRadius.only(
+          topLeft: Radius.circular(20),
+          topRight: Radius.circular(20),
+        ),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        mainAxisAlignment:
+        MainAxisAlignment
+            .spaceBetween,
         children: [
           Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment:
+            CrossAxisAlignment
+                .start,
+            mainAxisSize:
+            MainAxisSize.min,
             children: [
-              Text('TOTAL', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey)),
-              Text('₹${_calculateTotal().toStringAsFixed(2)}', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+              Text(
+                'TOTAL',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(
+                  color: Colors.grey,
+                ),
+              ),
+              Text(
+                '₹${_calculateTotal().toStringAsFixed(2)}',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(
+                  fontWeight:
+                  FontWeight.bold,
+                ),
+              ),
             ],
           ),
-          ElevatedButton(onPressed: () {
-            OrderData().setCart(_cart);
-            OrderData().setItemsInfo(
-              _foodItemsMap.map((id, item) => MapEntry(id, {
-                "name": item.name,
-                "price": item.price,
-                "isVeg": item.isVeg,
-              })),
-            );
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (context) => CheckoutPage(cart: _cart, foodItemsMap: _foodItemsMap),
+          ElevatedButton(
+            onPressed: () {
+              OrderData().setCart(_cart);
+              OrderData().setItemsInfo(
+                _foodItemsMap.map(
+                      (id, item) => MapEntry(
+                    id,
+                    {
+                      "name": item.name,
+                      "price": item.price,
+                      "isVeg": item.isVeg,
+                    },
+                  ),
                 ),
               );
-            }, 
-            style: ElevatedButton.styleFrom(backgroundColor: primaryColor, 
-              padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) =>
+                      CheckoutPage(
+                        cart: _cart,
+                        foodItemsMap:
+                        _foodItemsMap,
+                      ),
+                ),
+              );
+            },
+            style: ElevatedButton
+                .styleFrom(
+              backgroundColor:
+              primaryColor,
+              padding:
+              const EdgeInsets
+                  .symmetric(
+                horizontal: 30,
+                vertical: 12,
+              ),
+              shape:
+              RoundedRectangleBorder(
+                borderRadius:
+                BorderRadius
+                    .circular(10),
+              ),
             ),
-            child: const Text('Checkout', style: TextStyle(color: Colors.white, fontSize: 16)),
+            child: const Text(
+              'Checkout',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+              ),
+            ),
           ),
         ],
       ),

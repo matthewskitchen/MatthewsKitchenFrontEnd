@@ -4,6 +4,7 @@ import 'coupon_admin_page.dart';
 import 'food_items_admin_page.dart';
 import 'live_orders_page.dart';
 import 'reports_page.dart';
+import 'add_admin_page.dart';
 import 'package:barakah_bites_app/main.dart'; // For primaryColor and MyApp state
 
 class AdminHomePage extends StatefulWidget {
@@ -79,7 +80,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
                     context: context,
                     title: 'COUPONS',
                     subtitle: 'MANAGE OFFERS & DISCOUNTS',
-                    imageUrl: 'https://static.vecteezy.com/system/resources/thumbnails/002/294/859/small/flash-sale-web-banner-design-with-discount-50-percent-off-header-or-footer-banner-free-vector.jpg',
+                    imageUrl: 'https://img.freepik.com/premium-vector/discount-coupon-special-offer-sale-promo-code-design_123447-17713.jpg',
                     onTap: () {
                       Navigator.push(context, MaterialPageRoute(builder: (_) => const CouponAdminPage()));
                     },
@@ -188,6 +189,17 @@ class _AdminHomePageState extends State<AdminHomePage> {
               Navigator.push(context, MaterialPageRoute(builder: (_) => const CouponAdminPage()));
             },
           ),
+          ListTile(
+            leading: const Icon(Icons.person_add_alt_1),
+            title: const Text('Add Admin'),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AddAdminPage()),
+              );
+            },
+          ),
           const Divider(),
           SwitchListTile(
             title: const Text('Dark Mode'),
@@ -195,8 +207,12 @@ class _AdminHomePageState extends State<AdminHomePage> {
             onChanged: (value) {
               myAppState?.toggleTheme(value);
             },
-            secondary: Icon(myAppState?.isDarkMode ?? false ? Icons.dark_mode_outlined : Icons.light_mode_outlined),
-            activeColor: primaryColor,
+            secondary: Icon(
+              myAppState?.isDarkMode ?? false
+                  ? Icons.dark_mode_outlined
+                  : Icons.light_mode_outlined,
+            ),
+            activeThumbColor: primaryColor,
           ),
           const Divider(),
           ListTile(
@@ -212,9 +228,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
                     actions: <Widget>[
                       TextButton(
                         child: const Text('No'),
-                        onPressed: () {
-                          Navigator.of(context).pop();
-                        },
+                        onPressed: () => Navigator.of(context).pop(),
                       ),
                       TextButton(
                         child: const Text('Yes'),
@@ -222,8 +236,8 @@ class _AdminHomePageState extends State<AdminHomePage> {
                           Navigator.of(context).pop();
                           Navigator.pushAndRemoveUntil(
                             context,
-                            MaterialPageRoute(builder: (context) => const AuthPage()),
-                            (route) => false,
+                            MaterialPageRoute(builder: (_) => const AuthPage()),
+                                (route) => false,
                           );
                         },
                       ),
@@ -237,4 +251,5 @@ class _AdminHomePageState extends State<AdminHomePage> {
       ),
     );
   }
+
 }

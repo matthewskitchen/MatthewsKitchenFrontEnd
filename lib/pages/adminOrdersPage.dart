@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
+import 'package:barakah_bites_app/constants.dart'; // ✅ baseUrl
+
 class AdminOrdersPage extends StatefulWidget {
   const AdminOrdersPage({super.key});
 
@@ -13,8 +15,9 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
   List<dynamic> orders = [];
   bool isLoading = true;
 
-  final String apiUrl = "http://10.0.2.2:8080/api/orders/admin/all";
-  final String updateUrl = "http://10.0.2.2:8080/api/orders/admin/status/";
+  // ✅ Use AppConstants.baseUrl instead of 10.0.2.2
+  final Uri apiUrl = Uri.parse("${AppConstants.baseUrl}/api/orders/admin/all");
+  final String updateUrl = "${AppConstants.baseUrl}/api/orders/admin/status/";
 
   @override
   void initState() {
@@ -25,7 +28,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
   Future<void> _fetchOrders() async {
     setState(() => isLoading = true);
     try {
-      final response = await http.get(Uri.parse(apiUrl));
+      final response = await http.get(apiUrl);
       if (response.statusCode == 200) {
         setState(() {
           orders = jsonDecode(response.body);
@@ -42,10 +45,10 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
     }
   }
 
-  // ✅ FIXED: This method now correctly sends the status as a query parameter
+  // ✅ Sends the status as a query parameter using updated base URL
   Future<void> _updateStatus(String orderId, String status) async {
     try {
-      // ✅ Add status as query parameter
+      // Build full URL with orderId, then attach ?status=...
       final uri = Uri.parse("$updateUrl$orderId").replace(
         queryParameters: {'status': status},
       );
@@ -59,7 +62,10 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
 
       if (response.statusCode == 200) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("✅ Status updated!"), backgroundColor: Colors.green),
+          const SnackBar(
+            content: Text("✅ Status updated!"),
+            backgroundColor: Colors.green,
+          ),
         );
         _fetchOrders();
       } else {
@@ -72,7 +78,6 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
     }
   }
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -83,17 +88,17 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : orders.isEmpty
-              ? const Center(child: Text("No active orders"))
-              : RefreshIndicator(
-                  onRefresh: _fetchOrders,
-                  child: ListView.builder(
-                    itemCount: orders.length,
-                    itemBuilder: (context, index) {
-                      final order = orders[index];
-                      return _buildOrderCard(order);
-                    },
-                  ),
-                ),
+          ? const Center(child: Text("No active orders"))
+          : RefreshIndicator(
+        onRefresh: _fetchOrders,
+        child: ListView.builder(
+          itemCount: orders.length,
+          itemBuilder: (context, index) {
+            final order = orders[index];
+            return _buildOrderCard(order);
+          },
+        ),
+      ),
     );
   }
 
@@ -114,10 +119,13 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
             Text("User: ${order['userEmail']}"),
             Text("Address: ${order['address']}"),
             Text("Total: ₹${order['finalAmount']}"),
-            Text("Status: $currentStatus",
-                style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: _getStatusColor(currentStatus))),
+            Text(
+              "Status: $currentStatus",
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: _getStatusColor(currentStatus),
+              ),
+            ),
             const SizedBox(height: 10),
 
             // Show items
@@ -127,7 +135,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
 
             const SizedBox(height: 10),
 
-            // ✅ MODIFIED: Replaced buttons with a single, intelligent DropdownButton
+            // Single dropdown for next logical status
             if (nextStatus.isNotEmpty)
               Align(
                 alignment: Alignment.centerRight,
@@ -153,7 +161,6 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
     );
   }
 
-  // ✅ ADDED: Helper to get the next logical status
   String _getNextStatus(String currentStatus) {
     switch (currentStatus) {
       case 'ORDERED':
@@ -167,7 +174,6 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
     }
   }
 
-  // ✅ ADDED: Helper to color the status text
   Color _getStatusColor(String status) {
     switch (status) {
       case 'DELIVERED':

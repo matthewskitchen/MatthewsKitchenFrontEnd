@@ -1,10 +1,13 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+
 import 'package:barakah_bites_app/main.dart';
 import 'auth_page.dart';
+import 'package:barakah_bites_app/constants.dart'; // 👈 AppConstants here
 
-const String apiBase = 'http://10.0.2.2:8081';
+// Use ngrok / global base URL from AppConstants
+const String apiBase = AppConstants.baseUrl;
 
 class ForgotResetPage extends StatefulWidget {
   const ForgotResetPage({super.key});
@@ -44,13 +47,16 @@ class _ForgotResetPageState extends State<ForgotResetPage> {
         body: jsonEncode({"email": email}),
       );
 
+      debugPrint("FORGOT RESPONSE STATUS: ${res.statusCode}");
+      debugPrint("FORGOT RESPONSE BODY: ${res.body}");
+
       final data = jsonDecode(res.body);
 
       if (data["status"] == 200) {
         toast("OTP sent to email");
         setState(() => step = 2);
       } else {
-        toast(data["message"]);
+        toast(data["message"] ?? "Something went wrong");
       }
     } catch (e) {
       toast("Network Error: $e");
@@ -82,13 +88,16 @@ class _ForgotResetPageState extends State<ForgotResetPage> {
         }),
       );
 
+      debugPrint("VERIFY RESPONSE STATUS: ${res.statusCode}");
+      debugPrint("VERIFY RESPONSE BODY: ${res.body}");
+
       final data = jsonDecode(res.body);
 
       if (data["status"] == 200) {
         toast("OTP Verified");
         setState(() => step = 3);
       } else {
-        toast(data["message"]);
+        toast(data["message"] ?? "Invalid or expired OTP");
       }
     } catch (e) {
       toast("Error: $e");
@@ -127,6 +136,9 @@ class _ForgotResetPageState extends State<ForgotResetPage> {
         }),
       );
 
+      debugPrint("RESET RESPONSE STATUS: ${res.statusCode}");
+      debugPrint("RESET RESPONSE BODY: ${res.body}");
+
       final data = jsonDecode(res.body);
 
       if (data["status"] == 200) {
@@ -138,7 +150,7 @@ class _ForgotResetPageState extends State<ForgotResetPage> {
               (_) => false,
         );
       } else {
-        toast(data["message"]);
+        toast(data["message"] ?? "Unable to reset password");
       }
     } catch (e) {
       toast("Error: $e");
@@ -150,9 +162,10 @@ class _ForgotResetPageState extends State<ForgotResetPage> {
   // -----------------------------
   // UI HELPERS
   // -----------------------------
-  void toast(String msg) {
+  void toast(String? msg) {
+    final text = msg ?? "Something went wrong";
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: primaryColor),
+      SnackBar(content: Text(text), backgroundColor: primaryColor),
     );
   }
 
@@ -192,9 +205,9 @@ class _ForgotResetPageState extends State<ForgotResetPage> {
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(color: Colors.grey.shade300),
               ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: primaryColor),
+              focusedBorder: const OutlineInputBorder(
+                borderRadius: BorderRadius.all(Radius.circular(12)),
+                borderSide: BorderSide(color: primaryColor),
               ),
             ),
             onChanged: (v) {
@@ -300,7 +313,7 @@ class _ForgotResetPageState extends State<ForgotResetPage> {
         ),
         const SizedBox(height: 12),
         Text(
-          "Enter the 6-digit code sent to${emailCtrl.text}",
+          "Enter the 6-digit code sent to ${emailCtrl.text}",
           style: Theme.of(context).textTheme.bodyMedium,
           textAlign: TextAlign.center,
         ),

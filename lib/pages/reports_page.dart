@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:barakah_bites_app/constants.dart'; // ✅ for AppConstants.baseUrl
 
 class ReportsPage extends StatefulWidget {
   const ReportsPage({super.key});
@@ -12,7 +13,8 @@ class ReportsPage extends StatefulWidget {
 }
 
 class _ReportsPageState extends State<ReportsPage> {
-  final String api = "http://10.0.2.2:8081/admin/reports";
+  // ✅ Use baseUrl instead of hardcoded localhost
+  final String api = "${AppConstants.baseUrl}/admin/reports";
 
   DateTime selectedDay = DateTime.now();
   DateTime selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
@@ -105,8 +107,8 @@ class _ReportsPageState extends State<ReportsPage> {
   }
 
   void prevMonth() {
-    setState(() => selectedMonth =
-        DateTime(selectedMonth.year, selectedMonth.month - 1));
+    setState(() =>
+    selectedMonth = DateTime(selectedMonth.year, selectedMonth.month - 1));
     loadMonthlyReport();
   }
 
@@ -114,8 +116,8 @@ class _ReportsPageState extends State<ReportsPage> {
     DateTime today = DateTime(DateTime.now().year, DateTime.now().month);
     if (!selectedMonth.isBefore(today)) return;
 
-    setState(() => selectedMonth =
-        DateTime(selectedMonth.year, selectedMonth.month + 1));
+    setState(() =>
+    selectedMonth = DateTime(selectedMonth.year, selectedMonth.month + 1));
     loadMonthlyReport();
   }
 
@@ -131,7 +133,6 @@ class _ReportsPageState extends State<ReportsPage> {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
-
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -225,12 +226,16 @@ class _ReportsPageState extends State<ReportsPage> {
 
   // ---------------------------------------------------------------------------
   Widget _arrowSelector(
-      String text, VoidCallback left, VoidCallback right,
-      {bool canRight = true}) {
+      String text,
+      VoidCallback left,
+      VoidCallback right, {
+        bool canRight = true,
+      }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        InkWell(onTap: left, child: const Icon(Icons.arrow_back_ios, size: 26)),
+        InkWell(
+            onTap: left, child: const Icon(Icons.arrow_back_ios, size: 26)),
         const SizedBox(width: 20),
         Text(text, style: const TextStyle(fontSize: 20)),
         const SizedBox(width: 20),
@@ -277,11 +282,9 @@ class _ReportsPageState extends State<ReportsPage> {
           maxX: values.length.toDouble() - 1,
           minY: 0,
           maxY: values.reduce((a, b) => a > b ? a : b) + 15,
-
           titlesData: const FlTitlesData(show: false),
           borderData: FlBorderData(show: false),
           gridData: const FlGridData(show: false),
-
           lineBarsData: [
             LineChartBarData(
               isCurved: true,
@@ -303,4 +306,3 @@ class _ReportsPageState extends State<ReportsPage> {
     );
   }
 }
-

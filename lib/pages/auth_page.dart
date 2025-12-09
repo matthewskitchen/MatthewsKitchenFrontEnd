@@ -1,18 +1,15 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+
 import 'package:barakah_bites_app/main.dart';
+import 'package:barakah_bites_app/constants.dart'; // ✅ base URL
+
 import 'home_page.dart';
 import 'admin_home_page.dart';
 import 'otp_verification_page.dart';
-import 'order_data.dart'; // Import to use primaryColor
+import 'order_data.dart';
 import 'forgot_reset_page.dart';
-import 'forgot_reset_page.dart' hide ForgotResetPage;
-
-
-// const String apiBase = 'http://192.168.31.199:8081';
-const String apiBase = 'http://10.0.2.2:8081';
-
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
@@ -48,8 +45,11 @@ class _AuthPageState extends State<AuthPage> {
       setState(() => loading = true);
     }
 
-    final url = Uri.parse(
-      isLogin ? '$apiBase/users/login' : '$apiBase/users/register',
+    // ✅ Use AppConstants.baseUrl instead of apiBase
+    final Uri url = Uri.parse(
+      isLogin
+          ? "${AppConstants.baseUrl}/users/login"
+          : "${AppConstants.baseUrl}/users/register",
     );
 
     try {
@@ -62,7 +62,8 @@ class _AuthPageState extends State<AuthPage> {
       if (response.statusCode == 200) {
         final responseBody = jsonDecode(response.body);
 
-        final String message = responseBody['message'] ?? 'An unknown error occurred.';
+        final String message =
+            responseBody['message'] ?? 'An unknown error occurred.';
         final String role = responseBody['role'] ?? 'USER';
         final int status = responseBody['status'] ?? 400;
 
@@ -75,13 +76,15 @@ class _AuthPageState extends State<AuthPage> {
             if (role == 'ADMIN') {
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (context) => const AdminHomePage()),
+                MaterialPageRoute(
+                    builder: (context) => const AdminHomePage()),
               );
             } else {
               OrderData().setUserEmail(email);
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (context) => HomePage(userEmail: email)),
+                MaterialPageRoute(
+                    builder: (context) => HomePage(userEmail: email)),
               );
             }
           } else {
@@ -94,9 +97,10 @@ class _AuthPageState extends State<AuthPage> {
             );
           }
         }
-
       } else {
-        _showMessage("Server Error: ${response.statusCode} - ${response.reasonPhrase}");
+        _showMessage(
+          "Server Error: ${response.statusCode} - ${response.reasonPhrase}",
+        );
       }
     } catch (e) {
       _showMessage("Network or Parsing Error: $e");
@@ -137,8 +141,10 @@ class _AuthPageState extends State<AuthPage> {
                 Text(
                   isLogin ? 'Welcome Back!' : 'Create Account',
                   textAlign: TextAlign.center,
-                  // Use the theme's headline style for better consistency
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+                  style: Theme.of(context)
+                      .textTheme
+                      .headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -158,9 +164,7 @@ class _AuthPageState extends State<AuthPage> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            // builder: (context) => const forgot_reset_page(),
                             builder: (context) => const ForgotResetPage(),
-
                           ),
                         );
                       },
@@ -172,7 +176,11 @@ class _AuthPageState extends State<AuthPage> {
                   ),
                 if (!isLogin) ...[
                   const SizedBox(height: 16),
-                  _buildTextField(confirmCtrl, "Confirm Password", isObscure: true),
+                  _buildTextField(
+                    confirmCtrl,
+                    "Confirm Password",
+                    isObscure: true,
+                  ),
                 ],
                 const SizedBox(height: 24),
                 ElevatedButton(
@@ -188,14 +196,17 @@ class _AuthPageState extends State<AuthPage> {
                       ? const SizedBox(
                     height: 24,
                     width: 24,
-                    child: CircularProgressIndicator(color: Colors.white),
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                    ),
                   )
                       : Text(
                     isLogin ? "Login" : "Register",
                     style: const TextStyle(
-                        fontSize: 18,
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold),
+                      fontSize: 18,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -233,16 +244,17 @@ class _AuthPageState extends State<AuthPage> {
     );
   }
 
-  Widget _buildTextField(TextEditingController controller, String label,
-      {bool isObscure = false}) {
+  Widget _buildTextField(
+      TextEditingController controller,
+      String label, {
+        bool isObscure = false,
+      }) {
     return TextFormField(
       controller: controller,
       obscureText: isObscure,
       decoration: InputDecoration(
         labelText: label,
-        // Let the global theme handle the label style
         filled: true,
-        // Use theme-aware colors for the fill
         fillColor: Theme.of(context).inputDecorationTheme.fillColor,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),

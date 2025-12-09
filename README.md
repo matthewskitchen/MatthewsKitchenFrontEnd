@@ -1,4 +1,4 @@
-# barakah_bites_app
+# Matthews Kithen
 
 A new Flutter project.
 
