@@ -15,9 +15,9 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
   List<dynamic> orders = [];
   bool isLoading = true;
 
-  // ✅ Use AppConstants.baseUrl instead of 10.0.2.2
-  final Uri apiUrl = Uri.parse("${AppConstants.baseUrl}/api/orders/admin/all");
-  final String updateUrl = "${AppConstants.baseUrl}/api/orders/admin/status/";
+  // ✅ Use AppConstants.baseUrl and remove the incorrect "/api" prefix
+  final Uri apiUrl = Uri.parse("${AppConstants.baseUrl}/orders/admin/all");
+  final String updateUrl = "${AppConstants.baseUrl}/orders/admin/status/";
 
   @override
   void initState() {
@@ -103,7 +103,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
   }
 
   Widget _buildOrderCard(dynamic order) {
-    String currentStatus = order['status'];
+    String currentStatus = order['status'] ?? '';
     String nextStatus = _getNextStatus(currentStatus);
 
     return Card(
@@ -128,10 +128,11 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
             ),
             const SizedBox(height: 10),
 
-            // Show items
-            ...order['items'].map<Widget>((item) {
-              return Text("• ${item['foodName']} x${item['quantity']}");
-            }).toList(),
+            // Show items (guard for null)
+            if (order['items'] != null)
+              ...order['items'].map<Widget>((item) {
+                return Text("• ${item['foodName']} x${item['quantity']}");
+              }).toList(),
 
             const SizedBox(height: 10),
 
