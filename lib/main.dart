@@ -50,14 +50,15 @@
 // }
 //
 //
-
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'pages/auth_page.dart';
 import 'pages/home_page.dart';
 
-void main() {
+void main() async {
+  // 🔴 REQUIRED for Flutter Web async init
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const MyApp());
 }
 
@@ -78,22 +79,14 @@ class MyAppState extends State<MyApp> {
   bool isLoggedIn = false;
   String savedEmail = "";
 
-  @override
-  void initState() {
-    super.initState();
-    _loadLoginState();
-  }
-
-  // 🔥 loads saved login from SharedPreferences
+  /// 🔥 Load login state safely (WEB + MOBILE)
   Future<void> _loadLoginState() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    setState(() {
-      isLoggedIn = prefs.getBool("isLoggedIn") ?? false;
-      savedEmail = prefs.getString("email") ?? "";
-    });
+    final prefs = await SharedPreferences.getInstance();
+    isLoggedIn = prefs.getBool("isLoggedIn") ?? false;
+    savedEmail = prefs.getString("email") ?? "";
   }
 
-  // Theme toggle (your original)
+  /// Theme toggle
   void toggleTheme(bool isDark) {
     setState(() {
       isDarkMode = isDark;
@@ -102,35 +95,55 @@ class MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Mathews Kitchen',
-      debugShowCheckedModeBanner: false,
+    return FutureBuilder(
+      future: _loadLoginState(),
+      builder: (context, snapshot) {
+        // 🔄 Loading state (VERY IMPORTANT for Web)
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const MaterialApp(
+            debugShowCheckedModeBanner: false,
+            home: Scaffold(
+              body: Center(
+                child: CircularProgressIndicator(),
+              ),
+            ),
+          );
+        }
 
-      theme: ThemeData(
-        brightness: Brightness.light,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: primaryColor,
-          brightness: Brightness.light,
-        ),
-        appBarTheme: const AppBarTheme(backgroundColor: primaryColor),
-      ),
+        return MaterialApp(
+          title: 'Mathews Kitchen',
+          debugShowCheckedModeBanner: false,
 
-      darkTheme: ThemeData(
-        brightness: Brightness.dark,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: primaryColor,
-          brightness: Brightness.dark,
-        ),
-        appBarTheme: AppBarTheme(backgroundColor: Colors.grey[850]),
-      ),
+          theme: ThemeData(
+            brightness: Brightness.light,
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: primaryColor,
+              brightness: Brightness.light,
+            ),
+            appBarTheme: const AppBarTheme(
+              backgroundColor: primaryColor,
+            ),
+          ),
 
-      themeMode: isDarkMode ? ThemeMode.dark : ThemeMode.light,
+          darkTheme: ThemeData(
+            brightness: Brightness.dark,
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: primaryColor,
+              brightness: Brightness.dark,
+            ),
+            appBarTheme: AppBarTheme(
+              backgroundColor: Colors.grey.shade900,
+            ),
+          ),
 
-      // 🔥 Auto-login handled here
-      home: isLoggedIn
-          ? HomePage(userEmail: savedEmail)
-          : const AuthPage(),
+          themeMode: isDarkMode ? ThemeMode.dark : ThemeMode.light,
+
+          // 🔥 Auto-login works safely on Web now
+          home: isLoggedIn
+              ? HomePage(userEmail: savedEmail)
+              : const AuthPage(),
+        );
+      },
     );
   }
 }
-
